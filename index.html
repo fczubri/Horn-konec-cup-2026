@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>FC Zubří Cup</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+body{
+    background:#111827;
+    color:white;
+}
+
+header{
+    text-align:center;
+    padding:30px;
+    background:#0f172a;
+    border-bottom:3px solid #22c55e;
+}
+
+header img{
+    width:100px;
+    margin-bottom:10px;
+}
+
+.container{
+    max-width:1200px;
+    margin:auto;
+    padding:20px;
+}
+
+.card{
+    background:#1f2937;
+    padding:20px;
+    margin-bottom:20px;
+    border-radius:12px;
+}
+
+h2{
+    margin-bottom:15px;
+    color:#22c55e;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th, td{
+    padding:10px;
+    text-align:center;
+    border-bottom:1px solid #374151;
+}
+
+th{
+    background:#0f172a;
+}
+
+input[type=number]{
+    width:60px;
+    padding:5px;
+    text-align:center;
+}
+
+button{
+    background:#22c55e;
+    border:none;
+    padding:10px 20px;
+    color:white;
+    border-radius:6px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+button:hover{
+    opacity:0.9;
+}
+
+.match{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:10px;
+    flex-wrap:wrap;
+}
+
+.bracket{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+}
+
+.playoff-match{
+    background:#111827;
+    padding:12px;
+    border-radius:8px;
+}
+
+@media(max-width:700px){
+    .bracket{
+        grid-template-columns:1fr;
+    }
+}
+</style>
+</head>
+<body>
+
+<header>
+    <img src="logo.png" alt="FC Zubří">
+    <h1>FC Zubří Cup</h1>
+    <p>Online výsledky turnaje</p>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h2>Skupinové zápasy</h2>
+
+<div id="matches"></div>
+
+<button onclick="updateTable()">
+Přepočítat tabulku
+</button>
+
+</div>
+
+<div class="card">
+<h2>Tabulka</h2>
+
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Tým</th>
+<th>Z</th>
+<th>V</th>
+<th>R</th>
+<th>P</th>
+<th>Skóre</th>
+<th>B</th>
+</tr>
+</thead>
+
+<tbody id="tableBody"></tbody>
+
+</table>
+</div>
+
+<div class="card">
+<h2>Semifinále</h2>
+
+<div class="bracket">
+
+<div class="playoff-match">
+<strong>SF1</strong>
+<div id="sf1"></div>
+</div>
+
+<div class="playoff-match">
+<strong>SF2</strong>
+<div id="sf2"></div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+const teams = [
+"FC Zubří",
+"Tým 2",
+"Tým 3",
+"Tým 4",
+"Tým 5",
+"Tým 6"
+];
+
+const matchesContainer =
+document.getElementById("matches");
+
+const matches = [];
+
+for(let i=0;i<teams.length;i++){
+
+    for(let j=i+1;j<teams.length;j++){
+
+        matches.push({
+            home:teams[i],
+            away:teams[j]
+        });
+
+    }
+
+}
+
+matches.forEach((m,index)=>{
+
+matchesContainer.innerHTML += `
+<div class="match">
+
+<span>${m.home}</span>
+
+<input type="number"
+id="h${index}"
+min="0">
+
+:
+
+<input type="number"
+id="a${index}"
+min="0">
+
+<span>${m.away}</span>
+
+</div>
+`;
+
+});
+
+function updateTable(){
+
+let stats={};
+
+teams.forEach(team=>{
+
+stats[team]={
+team,
+played:0,
+wins:0,
+draws:0,
+losses:0,
+gf:0,
+ga:0,
+points:0
+};
+
+});
+
+matches.forEach((m,index)=>{
+
+const h =
+document.getElementById(`h${index}`).value;
+
+const a =
+document.getElementById(`a${index}`).value;
+
+if(h==="" || a==="") return;
+
+const homeGoals = parseInt(h);
+const awayGoals = parseInt(a);
+
+stats[m.home].played++;
+stats[m.away].played++;
+
+stats[m.home].gf += homeGoals;
+stats[m.home].ga += awayGoals;
+
+stats[m.away].gf += awayGoals;
+stats[m.away].ga += homeGoals;
+
+if(homeGoals > awayGoals){
+
+stats[m.home].wins++;
+stats[m.home].points +=3;
+
+stats[m.away].losses++;
+
+}
+
+else if(homeGoals < awayGoals){
+
+stats[m.away].wins++;
+stats[m.away].points +=3;
+
+stats[m.home].losses++;
+
+}
+
+else{
+
+stats[m.home].draws++;
+stats[m.away].draws++;
+
+stats[m.home].points++;
+stats[m.away].points++;
+
+}
+
+});
+
+let table = Object.values(stats);
+
+table.sort((a,b)=>{
+
+if(b.points !== a.points)
+return b.points-a.points;
+
+let gdA = a.gf-a.ga;
+let gdB = b.gf-b.ga;
+
+if(gdB !== gdA)
+return gdB-gdA;
+
+return b.gf-a.gf;
+
+});
+
+const tbody =
+document.getElementById("tableBody");
+
+tbody.innerHTML="";
+
+table.forEach((team,index)=>{
+
+tbody.innerHTML += `
+<tr>
+<td>${index+1}</td>
+<td>${team.team}</td>
+<td>${team.played}</td>
+<td>${team.wins}</td>
+<td>${team.draws}</td>
+<td>${team.losses}</td>
+<td>${team.gf}:${team.ga}</td>
+<td>${team.points}</td>
+</tr>
+`;
+
+});
+
+if(table.length >=4){
+
+document.getElementById("sf1").innerHTML =
+`${table[0].team} vs ${table[3].team}`;
+
+document.getElementById("sf2").innerHTML =
+`${table[1].team} vs ${table[2].team}`;
+
+}
+
+}
+
+updateTable();
+
+</script>
+
+</body>
+</html>
